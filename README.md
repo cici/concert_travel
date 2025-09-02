@@ -48,7 +48,7 @@ The application uses a multi-agent architecture orchestrated by Temporal:
 3. **Required environment variables:**
    ```env
    OPENAI_API_KEY=your_openai_api_key_here
-   TICKETMASTER_API_KEY=xfGwl6jR3euZdZXSWwYBrwMqJgVYZLES
+   TICKETMASTER_API_KEY=.......
    TEMPORAL_SERVER_URL=localhost:7233
    TEMPORAL_NAMESPACE=default
    TEMPORAL_TASK_QUEUE=concert-travel

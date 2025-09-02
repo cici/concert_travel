@@ -1,0 +1,455 @@
+PRODUCT REQUIREMENT DOCUMENT: OPENAI AGENTS + TEMPORAL INTEGRATION POC (v2.0)
+
+================================================================================
+EXECUTIVE SUMMARY
+================================================================================
+
+This PRD outlines the requirements for a Proof of Concept (POC) demonstrating 
+the integration between OpenAI Agents SDK and Temporal workflow orchestration. 
+The POC showcases a concert travel planning system where AI agents help users 
+find concerts and book associated travel arrangements.
+
+Version 2.0 Updates: Incorporates technical implementation requirements from the 
+OpenAI Agents SDK Enablement documentation, including import patterns, 
+activity-as-tool usage, and current SDK limitations.
+
+================================================================================
+1. PROBLEM STATEMENT
+================================================================================
+
+Current Challenge:
+- Temporal customers need to understand how AI agents can be orchestrated using 
+  Temporal workflows
+- There's a gap in demonstrating the synergy between OpenAI's agent capabilities 
+  and Temporal's durable execution
+- Existing examples may not clearly show the value proposition of combining 
+  these technologies
+
+Target Audience:
+- Temporal customers evaluating AI integration
+- Technical decision-makers
+- Marketing teams needing demonstration materials
+
+================================================================================
+2. SOLUTION OVERVIEW
+================================================================================
+
+A minimal, interactive web-based POC that demonstrates:
+- AI Agent Creation: Using OpenAI Agents SDK to quickly build specialized agents
+- Orchestration: Temporal workflows coordinating multiple agents
+- Reliability: Durable execution handling failures gracefully
+- Efficiency: Parallel processing and minimal code requirements
+
+Core Use Case: A user wants to attend a concert and needs help finding shows 
+and arranging travel.
+
+================================================================================
+3. SUCCESS METRICS
+================================================================================
+
+| Metric                | Target           | Measurement                       |
+|-----------------------|------------------|-----------------------------------|
+| Functional Completion | 100%             | All three agents work            |
+| Error Resilience      | Graceful handling| Demo shows recovery              |
+| Code Efficiency       | Minimal          | Demonstrates little code needed  |
+| Demo Time            | 2-5 minutes      | Complete user journey            |
+| Setup Simplicity     | <10 minutes      | Time to get POC running          |
+| Technical Compliance  | 100%             | Follows Agents SDK patterns      |
+
+================================================================================
+4. TECHNICAL ARCHITECTURE
+================================================================================
+
+4.1 Core Technologies
+--------------------
+- Language: Python 3.9+
+- Web Framework: FastAPI
+- Workflow Engine: Temporal
+- AI Framework: OpenAI Agents SDK (Python version)
+- APIs: 
+  * Ticketmaster API (or MCP when available) - Live
+  * Flight API (e.g., Google Flights) - Live
+  * Hotel API - Mocked
+
+4.2 System Components
+--------------------
+
+    ┌─────────────────┐
+    │   Web UI        │
+    │   (FastAPI)     │
+    └────────┬────────┘
+             │
+             │ Workflow.Update()
+             ▼
+    ┌─────────────────┐
+    │ Temporal        │
+    │ Workflow        │
+    │ ┌─────────────┐ │
+    │ │ Sandboxed   │ │
+    │ │ Agents SDK  │ │
+    │ └─────────────┘ │
+    └────────┬────────┘
+             │
+        ┌────┴────┬─────────┐
+        │         │         │
+    ┌───▼──┐ ┌───▼──┐ ┌───▼──┐
+    │Concert│ │Flight│ │Hotel │
+    │Agent  │ │Agent │ │Agent │
+    └───┬───┘ └───┬──┘ └───┬──┘
+        │         │         │
+        ▼         ▼         ▼
+    [Activities as Tools]
+        │         │         │
+    ┌───▼─────────▼─────────▼───┐
+    │   External APIs           │
+    └───────────────────────────┘
+
+4.3 Data Flow
+-------------
+1. User inputs: artist, city, date range, budget via UI
+2. UI sends request to workflow via Workflow.Update()
+3. Workflow executes Concert Agent using Runner.run()
+4. Agent searches for events via activity-as-tool
+5. User selects concert via another Workflow.Update()
+6. Flight and Hotel agents search in parallel
+7. Results presented to user
+8. Workflow continues until end signal or Continue As New
+
+4.4 Import Architecture
+-----------------------
+All Agents SDK imports must be wrapped in Temporal's sandbox:
+
+with workflow.unsafe.imports_passed_through():
+    from agents import (
+        Agent,
+        Runner,
+        function_tool,
+        MessageOutputItem,
+        HandoffOutputItem,
+        ToolCallItem,
+        ToolCallOutputItem
+    )
+    from pydantic import BaseModel
+
+================================================================================
+5. FEATURE REQUIREMENTS
+================================================================================
+
+5.1 User Interface
+------------------
+Priority: P0 - Must Have
+Description: Simple web interface for user interaction
+Acceptance Criteria:
+- Input form for artist, city, date range, budget
+- Flexibility options for each parameter
+- Real-time display of agent responses
+- Selection interface for concerts, flights, hotels
+- Error state displays
+
+5.2 Concert Discovery Agent
+---------------------------
+Priority: P0 - Must Have
+Description: AI agent that searches for concerts
+Technical Requirements:
+- Defined within workflow with proper imports
+- Uses activity-as-tool for Ticketmaster API calls
+- Only deterministic operations in agent logic
+Acceptance Criteria:
+- Accepts artist name, city, date range
+- Returns multiple concert options
+- Handles "no results" gracefully
+- Can suggest similar artists if flexible option selected
+
+5.3 Flight Search Agent
+-----------------------
+Priority: P0 - Must Have
+Description: AI agent that finds flights
+Technical Requirements:
+- Must use activity-as-tool for external API calls
+- Implements retry policies via activity configuration
+Acceptance Criteria:
+- Searches round-trip flights from user's origin
+- Prioritizes non-stop flights
+- Falls back to connecting flights if needed
+- Considers budget constraints
+
+5.4 Hotel Search Agent
+----------------------
+Priority: P0 - Must Have
+Description: AI agent that finds accommodation
+Technical Requirements:
+- Can use @function_tool for mock data (deterministic)
+- No external API calls needed
+Acceptance Criteria:
+- Searches hotels near venue
+- Prioritizes by proximity and ratings
+- Returns 3-5 options
+- Works with mocked data
+
+5.5 Temporal Orchestration (REVISED)
+------------------------------------
+Priority: P0 - Must Have
+Description: Workflow coordinating all agents
+Technical Requirements:
+- Uses Workflow.Update() for all user interactions
+- Implements Runner.run() (no streaming support)
+- Workflow entry point waits for end signal or Continue As New
+- All external API calls use activity_as_tool
+Acceptance Criteria:
+- Sequential concert search
+- Parallel flight/hotel search after concert selection
+- Error handling with retries via activity policies
+- Continues execution after worker failures
+- Handles Continue As New for long conversations
+- Processes agent response types correctly
+
+5.6 Error Simulation
+--------------------
+Priority: P1 - Should Have
+Description: Ability to demonstrate failure handling
+Acceptance Criteria:
+- Toggle to simulate API failures
+- Demo of worker crash recovery
+- Visible retry behavior
+
+================================================================================
+6. NON-FUNCTIONAL REQUIREMENTS
+================================================================================
+
+6.1 Performance
+---------------
+- Agent responses visible within 2-3 seconds
+- Complete flow under 5 minutes
+
+6.2 Reliability
+---------------
+- Graceful handling of API rate limits
+- Timeout handling for external APIs
+- Clear error messages to users
+
+6.3 Usability
+-------------
+- Minimal setup steps
+- Clear documentation
+- Intuitive UI requiring no training
+
+================================================================================
+7. CONSTRAINTS AND DEPENDENCIES
+================================================================================
+
+7.1 Technical Constraints
+-------------------------
+- Python 3.9+ required
+- Requires Temporal server running
+- API keys needed for Ticketmaster and flight APIs
+
+7.2 Time Constraints
+--------------------
+- Must be coded by tomorrow
+- Documentation must be complete for standalone setup
+
+7.3 Scope Constraints
+---------------------
+- POC only - not production ready
+- No authentication/authorization
+- No actual booking capabilities
+- No payment processing
+
+7.4 SDK Limitations (Current)
+-----------------------------
+- Python only - TypeScript support not yet available
+- No streaming - Only Runner.run()/run_sync supported
+- No sessions - Conversation history must be managed manually
+- No MCP Servers as tools - Expected within a week
+- Serialization issues - May occur with multiple workers (workaround available)
+
+================================================================================
+8. RELEASE PLAN
+================================================================================
+
+Phase 1: Core Implementation (Day 1)
+------------------------------------
+Morning:
+- Set up project structure with proper imports
+- Implement basic Temporal workflow with Update handlers
+- Create activities for external APIs
+- Implement activity-as-tool wrappers
+
+Afternoon:
+- Integrate OpenAI Agents SDK with sandboxing
+- Implement Concert Discovery Agent
+- Basic UI with FastAPI
+- Test Workflow.Update() pattern
+
+Evening:
+- Implement Flight and Hotel agents
+- Parallel execution via activities
+- Error handling and retry policies
+- Continue As New implementation
+
+Phase 2: Polish and Documentation (If time permits)
+---------------------------------------------------
+- Enhance UI
+- Add error simulation toggle
+- Complete README with setup instructions
+- Test full flow with serialization workaround if needed
+
+================================================================================
+9. IMPLEMENTATION PRIORITY ORDER (REVISED)
+================================================================================
+
+1. Temporal workflow with proper imports - Set up sandboxing
+2. Create activities for APIs - External calls must be activities
+3. Implement activity-as-tool wrappers - Bridge to agents
+4. Mock agents with @function_tool - Test deterministic tools
+5. Workflow.Update() handlers - User interaction pattern
+6. Concert Agent with real API - First real integration
+7. Simple UI - Enable interactive demo
+8. Flight Agent - Second real integration
+9. Hotel Agent with mock data - Complete the flow
+10. Continue As New logic - Handle long conversations
+11. Error handling - Add resilience demos
+12. Polish and documentation - Make it demo-ready
+
+================================================================================
+10. DEMO SCRIPT TALKING POINTS
+================================================================================
+
+1. Opening: "This POC demonstrates how OpenAI Agents and Temporal work together 
+   to create reliable, AI-powered applications"
+
+2. Minimal Code: "Notice how we've created three specialized agents with 
+   minimal code using OpenAI's SDK"
+
+3. Orchestration: "Temporal handles all the complex coordination - retries, 
+   parallelization, and state management"
+
+4. Activity Pattern: "External API calls are wrapped as activities, giving us 
+   automatic retries and timeout handling"
+
+5. Parallel Execution: "Watch as flight and hotel searches happen 
+   simultaneously after concert selection"
+
+6. Reliability Demo: "Let me kill this worker process... notice how the 
+   workflow continues exactly where it left off"
+
+7. Error Handling: "When APIs fail, Temporal automatically retries with 
+   exponential backoff configured in our activities"
+
+8. Update Pattern: "User interactions are handled through durable 
+   Workflow.Update() calls"
+
+================================================================================
+11. TECHNICAL IMPLEMENTATION DETAILS
+================================================================================
+
+11.1 Workflow Entry Point Pattern
+----------------------------------
+@workflow.run
+async def run(self, input_items: ...):
+    await workflow.wait_condition(
+        lambda: self.end_workflow or 
+        (workflow.info().is_continue_as_new_suggested() 
+         and workflow.all_handlers_finished())
+    )
+    if self.end_workflow:
+        return
+    workflow.continue_as_new(self.input_items)
+
+11.2 Agent Response Processing
+------------------------------
+result = await Runner.run(agent, input, ...)
+for new_item in result.new_items:
+    if isinstance(new_item, MessageOutputItem):
+        # Handle message output
+    elif isinstance(new_item, ToolCallItem):
+        # Handle tool call
+    # ... handle other item types
+
+11.3 Activity as Tool Example
+-----------------------------
+search_concerts_tool = activity_as_tool(
+    search_concerts_activity,
+    task_queue="concert-search-queue",
+    retry_policy=RetryPolicy(maximum_attempts=3)
+)
+
+================================================================================
+12. OPEN QUESTIONS AND ASSUMPTIONS
+================================================================================
+
+Open Questions:
+- Specific rate limits for Ticketmaster API?
+- Preferred flight API (Google Flights vs alternatives)?
+- Need to implement serialization workaround immediately?
+- When will MCP Server support be available?
+
+Assumptions:
+- Users have Temporal server available
+- API keys can be obtained for external services
+- Mock hotel data is sufficient for demo
+- No need for data persistence
+- Serialization workaround can be applied if issues arise
+
+================================================================================
+12. APPENDICES
+================================================================================
+
+A. Example User Flow
+--------------------
+1. User enters: "Taylor Swift", "Los Angeles", "March 2025", "$2000 budget"
+2. UI sends to workflow via Update
+3. Concert Agent returns 3 shows via activity
+4. User selects March 15th show via Update
+5. Flight/Hotel Agents run in parallel
+6. User reviews all options
+7. Demo completes (no actual booking)
+
+B. Error Scenarios to Demonstrate
+---------------------------------
+- API timeout (activity retry)
+- Worker crash during execution
+- No results found (triggers flexibility questions)
+- Rate limit hit (activity backoff)
+- Serialization error recovery
+
+C. Suggested Project Structure (REVISED)
+----------------------------------------
+temporal-openai-poc/
+├── README.md
+├── requirements.txt
+├── main.py              # FastAPI app
+├── workflows/
+│   ├── __init__.py
+│   ├── concert_travel.py  # Main workflow
+│   └── imports.py       # Sandboxed imports
+├── activities/
+│   ├── __init__.py
+│   ├── concert.py       # Ticketmaster API
+│   ├── flight.py        # Flight API
+│   └── hotel.py         # Mock data
+├── agents/
+│   ├── __init__.py
+│   ├── concert.py       # Concert agent definition
+│   ├── flight.py        # Flight agent definition
+│   └── hotel.py         # Hotel agent definition
+├── tools/
+│   ├── __init__.py
+│   └── wrappers.py      # activity_as_tool wrappers
+├── static/              # Simple HTML/JS
+└── config.py            # API keys, settings
+
+D. Key Resources
+----------------
+- OpenAI Agents SDK Documentation: https://openai.github.io/openai-agents-python/
+- Temporal Python SDK - Unsafe Imports: https://python.temporal.io/temporalio.workflow.unsafe.html#imports_passed_through
+- Temporal Continue As New: https://docs.temporal.io/develop/python/continue-as-new
+- Existing OpenAI Agents Demos: https://github.com/temporal-community/openai-agents-demos
+
+================================================================================
+Document Version: 2.0
+Created: July 2025
+Last Updated: July 2025
+Changes: Added technical implementation requirements from OpenAI Agents SDK 
+         Enablement documentation
+================================================================================

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" style="overflow-y: scroll !important;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Concert Travel Planner</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        html { overflow-y: scroll !important; }
+        body { min-height: 150vh !important; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-music"></i> Concert Travel Planner</h1>
+            <p>AI-powered concert discovery and travel planning</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Step 1: Travel Request Form -->
+            <div class="step" id="step-1">
+                <h2><i class="fas fa-search"></i> Plan Your Concert Trip</h2>
+                <form id="travel-form">
+                    <div class="form-group">
+                        <label for="artist">Artist/Band Name *</label>
+                        <input type="text" id="artist" name="artist" required placeholder="e.g., Taylor Swift, Coldplay">
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="city">City *</label>
+                            <input type="text" id="city" name="city" required placeholder="e.g., Los Angeles">
+                        </div>
+                        <div class="form-group">
+                            <label for="state_code">State Code</label>
+                            <input type="text" id="state_code" name="state_code" placeholder="e.g., CA">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="start_date">Start Date</label>
+                            <input type="date" id="start_date" name="start_date">
+                        </div>
+                        <div class="form-group">
+                            <label for="end_date">End Date</label>
+                            <input type="date" id="end_date" name="end_date">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="origin_airport">Your Airport Code</label>
+                            <input type="text" id="origin_airport" name="origin_airport" placeholder="e.g., JFK, LAX">
+                        </div>
+                        <div class="form-group">
+                            <label for="budget">Budget ($)</label>
+                            <input type="number" id="budget" name="budget" placeholder="e.g., 2000">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="guests">Number of Guests</label>
+                        <select id="guests" name="guests">
+                            <option value="1">1 Guest</option>
+                            <option value="2">2 Guests</option>
+                            <option value="3">3 Guests</option>
+                            <option value="4">4 Guests</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="flexibility" name="flexibility" checked>
+                            I'm flexible with dates and similar artists
+                        </label>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search"></i> Search Concerts
+                    </button>
+                </form>
+            </div>
+
+            <!-- Step 2: Concert Selection -->
+            <div class="step" id="step-2" style="display: none;">
+                <h2><i class="fas fa-ticket-alt"></i> Choose Your Concert</h2>
+                <div id="concerts-list" class="concerts-grid">
+                    <!-- Concert options will be populated here -->
+                </div>
+            </div>
+
+            <!-- Step 3: Travel Options -->
+            <div class="step" id="step-3" style="display: none;">
+                <h2><i class="fas fa-plane"></i> Travel Options</h2>
+                
+                <div class="travel-options">
+                    <div class="travel-section">
+                        <h3><i class="fas fa-plane"></i> Flights</h3>
+                        <div id="flights-list" class="options-grid">
+                            <!-- Flight options will be populated here -->
+                        </div>
+                    </div>
+                    
+                    <div class="travel-section">
+                        <h3><i class="fas fa-bed"></i> Hotels</h3>
+                        <div id="hotels-list" class="options-grid">
+                            <!-- Hotel options will be populated here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="action-buttons">
+                    <button id="book-btn" class="btn btn-success" disabled style="display: inline-block; opacity: 0.5;">
+                        <i class="fas fa-credit-card"></i> Book Selected Options
+                    </button>
+                    <button id="finalize-btn" class="btn btn-success">
+                        <i class="fas fa-check"></i> Finalize Travel Plan
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 4: Final Plan -->
+            <div class="step" id="step-4" style="display: none;">
+                <h2><i class="fas fa-check-circle"></i> Your Travel Plan</h2>
+                <div id="final-plan" class="final-plan">
+                    <!-- Final travel plan will be displayed here -->
+                </div>
+                
+                <button id="new-search-btn" class="btn btn-primary">
+                    <i class="fas fa-redo"></i> Plan Another Trip
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loading" class="loading" style="display: none;">
+            <div class="loading-spinner"></div>
+            <p>Searching for the perfect concert experience...</p>
+        </div>
+
+        <!-- Error Messages -->
+        <div id="error-message" class="error-message" style="display: none;">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span id="error-text"></span>
+        </div>
+    </div>
+
+    <!-- Footer for screen recording -->
+    <footer class="screen-record-footer">
+    </footer>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

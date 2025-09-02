@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "ticketmaster": {
+      "command": "python",
+      "args": ["-m", "mcp_server_ticketmaster"],
+      "env": {
+        "TICKETMASTER_API_KEY": "xfGwl6jR3euZdZXSWwYBrwMqJgVYZLES"
+      }
+    },
+    "google-flights": {
+      "command": "python", 
+      "args": ["-m", "google_flights_mcp"],
+      "env": {}
+    }
+  }
+}
